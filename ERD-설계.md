@@ -11,7 +11,7 @@
 | 컬럼명 | 타입 | 제약조건 | 설명 |
 |--------|------|----------|------|
 | id | BIGINT | PK | 회원 고유 ID |
-| nickname | VARCHAR(255) | NOT NULL, UNIQUE | 사용자 닉네임 |
+| nickname | VARCHAR(15) | NOT NULL, UNIQUE | 사용자 닉네임 |
 | email | VARCHAR(255) | NULL, UNIQUE | 사용자 이메일 (소셜 로그인용) |
 | provider | VARCHAR(50) | NULL | 소셜 로그인 플랫폼 |
 | provider_id | VARCHAR(50) | NULL | 소셜 로그인 ID |
@@ -20,7 +20,7 @@
 | created_at | TIMESTAMP | NOT NULL, DEFAULT now() | 생성일 |
 | deleted_at | TIMESTAMP | NULL | 소프트 삭제 처리용 |
 
-- **기능적 역할**: 인증/인가의 기반 정보 저장.
+- **기능적 역할**: 인증/인가를 위한 사용자 정보 보관
 - **설계 이유**
   - UNIQUE 제약: `nickname`, `email`은 중복 방지를 위해 UNIQUE 처리.
   - Soft delete: 데이터 복구 및 추적 가능성 고려.
@@ -28,36 +28,37 @@
 ---
 
 ### 2. **Project**
-- **설명**: 하나의 프로젝트 단위를 표현. 프로젝트 생성자는 `creator_id`를 통해 명시됩니다.
+- **설명**: 하나의 프로젝트 단위를 나타냄. 프로젝트의 기본 정보와 색상 속성을 가짐.
 - **컬럼 목록**
 
 
 | 컬럼명 | 타입 | 제약조건 | 설명 |
 |--------|------|----------|------|
-| id | BIGINT | PK | 프로젝트 고유 ID |
-| creator_id | BIGINT | FK (Member) | 생성자 ID |
-| title | VARCHAR(255) | NOT NULL | 프로젝트 제목 |
-| wiki | TEXT | NOT NULL | 프로젝트 소개 및 위키 내용 |
+| id | BIGINT | PK | 프로젝트 ID |
+| creator_id | BIGINT | FK (Member) | 프로젝트 생성자 ID |
+| title | VARCHAR(15) | NOT NULL | 프로젝트 제목 |
+| color | ENUM(...) | NOT NULL | 색상 테마 (프론트에서 색상을 결정하는 코드값들)|
 
 - **기능적 역할**: 프로젝트 개체 정보 저장
 - **설계 이유**
   - `creator_id`는 Member 참조 FK로 프로젝트 생성자 명시.
-  - TEXT 타입의 `wiki`: 자유 서술식 문서 구조를 수용.
 
 ---
 
 ### 3. **ProjectMember**
-- 설명: 사용자가 어떤 프로젝트에 참여하는지와 그 역할 정보를 함께 저장
+- 설명: 특정 멤버가 특정 프로젝트에 어떤 포지션으로 소속되는지를 나타내는 매핑 테이블.
 - **컬럼 목록**
 
 
-| 컬럼명 | 타입 | 제약조건 | 설명 |
-|--------|------|----------|------|
-| project_id | BIGINT | FK (Project) | 참여한 프로젝트 |
-| member_id | BIGINT | FK (Member) | 참여한 구성원 |
-| role | VARCHAR(50) | NOT NULL | 역할 (예: owner, editor 등) |
 
-- **기능적 역할**: Member와 Project 간의 다대다(N:M) 관계를 정의하는 연결(매핑) 테이블 (하나의 멤버가 여러 프로젝트 참여 가능)
+컬럼명 | 타입 | 제약조건 | 설명
+-- | -- | -- | --
+id | VARCHAR(255) | PK | 복합키 (project_id + member_id) 해시
+project_id | BIGINT | FK | 프로젝트 ID
+member_id | BIGINT | FK | 멤버 ID
+position_id | BIGINT | FK | 해당 프로젝트 내 포지션 ID
+
+- **기능적 역할**: Member와 Project 간의 다대다(N:M) 관계를 정의하는 연결(매핑) 테이블 (하나의 멤버가 여러 프로젝트 참여 가능), 프로젝트 소속 멤버 관리, 포지션 정보 매핑
 - **설계 이유**
   - PK 복합키 설정(project_id + member_id)
   - 추후 역할별 권한 분기 가능성 고려
@@ -66,7 +67,7 @@
 ---
 
 ### 4. **Task**
-- **설명**: 프로젝트 내에서 정의된 작업(Task) 단위
+- **설명**: 프로젝트 내 업무(Task) 단위를 표현하는 테이블.
 - **컬럼 목록**
 
 
@@ -81,7 +82,7 @@
 | end_date | DATE | NOT NULL | 마감일 |
 | created_at | TIMESTAMP | NOT NULL | 생성일 |
 
-- **기능적 역할**: 업무 관리의 핵심 개체
+- **기능적 역할**: 작업 관리 및 일정 배분  
 - **설계 이유**
   - 날짜 정보는 정렬/검색 최적화를 위해 DATE 타입 선택.
   - `project_id`를 통해 프로젝트 소속 명시.
@@ -89,7 +90,8 @@
 ---
 
 ### 5. **Assignee**
-- **설명**: Task와 Member 간의 다대다 관계 표현, 한 작업에 여러 담당자를 지정할 수 있습니다.
+- **설명**: Task와 Member 간 다대다(N:M) 관계를 정의하는 연결 테이블.
+
 - **컬럼 목록**
 
 
@@ -99,16 +101,13 @@
 | member_id | BIGINT | FK | 담당자 ID |
 
 - **기능적 역할**: 협업 가능한 작업 할당, 하나의 작업에 여러 사용자를 할당하거나, 사용자에게 여러 작업을 할당할 수 있음
+- 단순 다대다 매핑 외에도 추후 상태 등 추가 컬럼 확장 고려 가능
 
-
-- **설계 이유**
-  - Task:Member = N:M 관계 모델링
-  - 단순 연결 테이블이지만 추후 담당자 상태 등 확장 가능
 
 ---
 
 ### 6. **Schedule**
-- **설명**: 일정 정보를 관리하는 테이블. AI 추천 여부 및 완료 상태를 함께 관리합니다.
+- **설명**: 사용자 일정 또는 프로젝트 일정에 해당하는 일정 정보를 관리하는 테이블. AI 추천 여부 및 완료 상태를 함께 관리합니다.
 - **컬럼 목록**
 
 
@@ -131,14 +130,15 @@
 ---
 
 ### 7. **MemberSchedule**
-- **설명**: Member와 Schedule 간 N:M 관계를 정의하는 연결 테이블
+- **설명**: Member와 Schedule 간 N:M 관계를 정의하는 연결 테이블, 한 일정에 여러 멤버가 참여 가능하도록 구성되었습니다. 
 - **컬럼 목록**
 
+컬럼명 | 타입 | 제약조건 | 설명
+-- | -- | -- | --
+id | VARCHAR(255) | PK | 복합키 (member_id + schedule_id) 해시
+member_id | BIGINT | FK | 사용자 ID
+schedule_id | BIGINT | FK | 일정 ID
 
-| 컬럼명 | 타입 | 제약조건 | 설명 |
-|--------|------|----------|------|
-| member_id | BIGINT | FK | 사용자 ID |
-| schedule_id | BIGINT | FK | 일정 ID |
 
 - **설계 이유**
   - 개인 및 공동 일정 구현 가능
@@ -147,19 +147,19 @@
 ---
 
 ### 8. **Notification**
-- **설명**: 알림(초대/메시지 등)을 기록하는 테이블
+- **설명**: 사용자 간 초대, 메시지 등 알림 정보를 저장
 - **컬럼 목록**
 
 
 | 컬럼명 | 타입 | 제약조건 | 설명 |
 |--------|------|----------|------|
 | id | BIGINT | PK | 알림 ID |
-| project_id | BIGINT | FK | 관련 프로젝트 |
 | sender_id | BIGINT | FK | 보낸 사람 |
 | receiver_id | BIGINT | FK | 받은 사람 |
+| project_id | BIGINT | FK | 관련 프로젝트 |
 | message | TEXT | NULL | 메시지 내용 |
-| is_read | BOOLEAN | NOT NULL DEFAULT false | 읽음 여부 |
-| invite_status | ENUM('pending', 'accepted', 'rejected') | NOT NULL DEFAULT 'pending' | 초대 상태 |
+| is_read | BOOLEAN | NOT NULL, DEFAULT false | 읽음 여부 |
+| invite_status | ENUM('pending', 'accepted', 'rejected') | NOT NULL, DEFAULT 'pending' | 초대 상태 |
 | created_at | TIMESTAMP | NOT NULL | 생성일 |
 
 - **기능적 역할**: 사용자 간 알림/초대 관리
@@ -169,18 +169,37 @@
 
 ---
 
-## **설계 근거 및 확장성**
+<h3>9. <strong>Position</strong></h3>
+<ul>
+<li><strong>설명</strong>: 프로젝트 내부 포지션(직책/역할) 정의용 테이블</li>
+</ul>
 
-### 정규화 vs 반정규화
-- 대부분의 테이블은 **정규화**에 기반: 데이터 중복을 최소화하고 관계를 명확하게 표현함
-- 반정규화는 Notification의 `invite_status` 등 ENUM 사용에서 일부 활용됨 (성능/가독성 고려)
+컬럼명 | 타입 | 제약조건 | 설명
+-- | -- | -- | --
+id | BIGINT | PK | 포지션 ID
+project_id | BIGINT | FK | 소속 프로젝트
+name | VARCHAR(10) | NOT NULL | 포지션 이름
+
+
+<ul>
+<li><strong>설계 이유</strong>: 동일 이름의 포지션이 여러 프로젝트에서 존재 가능</li>
+<li> 제약조건: UNIQUE(project_id, name) </li>
+</ul>
+
+---
+
+## **설계 근거 및 확장성**
+`invite_status`, `color`는 상태값이 제한적이고 빈번하게 변하지 않는다는 전제 하에 ENUM 타입으로 관리하였습니다. 
+
+### 정규화 적용
+- 정규화를 적용하여 데이터 중복을 최소화하고 관계를 명확하게 표현했습니다.
 
 ### 인덱스 및 키 구성
 - 대부분의 테이블은 단일 PK 사용, 연결 테이블은 복합키 도입 (`ProjectMember`, `Assignee` 등)
-- 필요한 FK 관계는 명확히 지정되어 데이터 무결성 확보
+- 외래키(FK)는 참조 무결성 유지에 중점을 두고자 했습니다.
 
 ### 확장성 고려 요소
-- `ProjectMember`, `MemberSchedule`, `Assignee` 등의 테이블은 이후 역할, 상태, 권한 등의 메타 정보 확장을 고려한 구조
-- `Notification`은 기본 알림 외에도 커뮤니케이션 중심 기능까지 확대 가능 (예: 멘션, 승인 요청 등)
+- `ProjectMember`, `MemberSchedule`, `Assignee` 등은 역할, 상태, 권한 등의 메타 정보를 추가하기 용이하도록 설계된 확장 가능한 구조입니다.
+- `Notification` 테이블은 단순 알림 외에도 멘션, 승인 요청, 댓글 알림 등 다양한 커뮤니케이션 기능으로 확장될 수 있도록 설계되었습니다.
 
 ---
