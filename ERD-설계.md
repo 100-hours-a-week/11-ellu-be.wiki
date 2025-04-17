@@ -73,7 +73,7 @@
 
 컬럼명 | 타입 | 제약조건 | 설명
 -- | -- | -- | --
-id | VARCHAR(255) | PK | 복합키 (project_id + member_id) 해시
+id | VARCHAR(255) | PK | ID |
 project_id | BIGINT | FK | 프로젝트 ID
 member_id | BIGINT | FK | 멤버 ID
 position | VARCHAR(15) | NOT NULL | 해당 프로젝트 내 포지션
@@ -120,6 +120,7 @@ position | VARCHAR(15) | NOT NULL | 해당 프로젝트 내 포지션
 
 | 컬럼명 | 타입 | 제약조건 | 설명 |
 |--------|------|----------|------|
+| id | VARCHAR(255) | PK | ID |
 | task_id | BIGINT | FK | 작업 ID |
 | member_id | BIGINT | FK | 담당자 ID |
 
@@ -159,7 +160,7 @@ position | VARCHAR(15) | NOT NULL | 해당 프로젝트 내 포지션
 
 컬럼명 | 타입 | 제약조건 | 설명
 -- | -- | -- | --
-id | VARCHAR(255) | PK | 복합키 (member_id + schedule_id) 해시
+id | VARCHAR(255) | PK | ID |
 member_id | BIGINT | FK | 사용자 ID
 schedule_id | BIGINT | FK | 일정 ID
 
