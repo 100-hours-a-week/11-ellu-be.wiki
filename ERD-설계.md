@@ -1,4 +1,4 @@
-[ERD diagram](https://www.erdcloud.com/d/AMK2hyLznSy3L2tjb)
+[ERD diagram](https://www.erdcloud.com/d/Z97Aj4oLE4znxHsyL)
 
 
 [notion link](https://www.notion.so/ERD-1d8177047bee80bb9679e99594b0027b?pvs=4)
