@@ -5,6 +5,22 @@
 
 ## 테이블 설계에 대한 설명
 
+- 회원 탈퇴 후 재가입을 하려는 기능을 추후 추가할 수도 있으므로 member 테이블에만 soft delete를 적용하였습니다. member 테이블과 연관된 테이블을 처리할 때 soft delete 된 데이터가 제외되도록 JPA에서 글로벌 필터와 조건 필터를 사용할 것이고 하드 딜리트 시 의존 관계를 해제하는 등의 처리를 할 것입니다.
+
+- 알림의 상태를 enum으로 관리하려고 했지만 VARCHAR이 낫다는 결론에 이르렀습니다.  
+`CANCELLED`: 사용자나 시스템이 알람을 취소한 경우  
+`EXPIRED`: 처리되지 않고 일정 시간이 지나 만료된 경우  
+`FAILED`: 알람 전송 또는 처리 실패  
+`SNOOZED`: 잠시 미뤄진 상태  
+`READ`: 사용자에 의해 확인된 상태  
+`ARCHIVED`: 더 이상 활성 상태가 아닌 오래된 알람  
+위와 같은 상태들이 추가될 수 있고, 추후 알림 기능을 확장할 경우를 고려하면 VARCHAR로 관리하는 것이 유리합니다. 사용자로부터 잘못된 값이 입력될 수도 있지만 유연하게 상태를 추가할 수 있으며 확장성이 높습니다.
+
+
+- Position 테이블을 생성하지 않고, ProjectMember 테이블에 position이라는 컬럼을 추가하려고 했었습니다. 그런데 기본은 드롭다운으로 선택을 하지만 "직접 입력" 버튼을 통해 새로운 포지션을 추가하도록 하자는 의견이 있었습니다. 저희 서비스에서는 사용자가 회의록을 업로드하면 프로젝트를 생성할 때 입력한 포지션을 사용해서 회의록으로부터 업무를 추출합니다. 하지만 사용자가 포지션을 추가하게 하는 것이 꼭 필요한 것인지에 대해서는 고민이 있었습니다. 
+  직접 입력을 허용하면 유연성 확보 (특수한 팀 구조 대응 가능), 사용자 주도 경험 강화라는 장점이 있습니다. 하지만 사용자의 오타로 인해 데이터 품질 저하 위험, 관리 복잡성 증가 (중복/오타 대응 필요)라는 단점이 있습니다. 무엇보다 업무 추출 정확도가 하락한다는 단점이 있습니다. 포지션명 기준으로 자연어를 분석할 텐데, 다양성은 혼란을 유발합니다. 우리의 목표는 일정한 포지션명을 기준으로 AI 업무 추출 정확도를 높이는 것입니다. 따라서 자유 입력 없이 드롭다운으로만 제한하기로 했습니다.
+
+
 ### 1. **Member**
 - **설명**: 사용자 정보를 저장하는 테이블입니다. OAuth를 사용하는 외부 로그인 기반으로 설계되어 있으며, soft delete 처리를 위해 `deleted_at` 컬럼을 사용합니다.
 - **컬럼 목록** 
@@ -19,8 +35,9 @@
 | provider_id | VARCHAR(50) | NULL | 소셜 로그인 ID |
 | refresh_token | VARCHAR(255) | NULL | 리프레시 토큰 |
 | token_expires_at | TIMESTAMP | NULL | 토큰 만료일시 |
-| created_at | TIMESTAMP | NOT NULL, DEFAULT now() | 생성일 |
+| created_at | TIMESTAMP | NOT NULL, DEFAULT CURRENT_TIMESTAMP | 생성일 |
 | deleted_at | TIMESTAMP | NULL | 소프트 삭제 처리용 |
+| updated_at | TIMESTAMP | NULL, ON UPDATE CURRENT_TIMESTAMP | 수정일 |
 
 - **기능적 역할**: 인증/인가를 위한 사용자 정보 보관
 - **설계 이유**
@@ -39,7 +56,8 @@
 | id | BIGINT | PK | 프로젝트 ID |
 | creator_id | BIGINT | FK (Member) | 프로젝트 생성자 ID |
 | title | VARCHAR(15) | NOT NULL | 프로젝트 제목 |
-| color | ENUM(...) | NOT NULL | 색상 테마 (프론트에서 색상을 결정하는 코드값들)|
+| color | ENUM('FEC178', 'FFDDB4', 'FFB9B4', 'FFD9D7', 'EECAC5') | NOT NULL | 색상 테마 |
+| updated_at | TIMESTAMP | NULL, ON UPDATE CURRENT_TIMESTAMP | 수정일 |
 
 - **기능적 역할**: 프로젝트 개체 정보 저장
 - **설계 이유**
@@ -58,7 +76,8 @@
 id | VARCHAR(255) | PK | 복합키 (project_id + member_id) 해시
 project_id | BIGINT | FK | 프로젝트 ID
 member_id | BIGINT | FK | 멤버 ID
-position_id | BIGINT | FK | 해당 프로젝트 내 포지션 ID
+position | VARCHAR(15) | NOT NULL | 해당 프로젝트 내 포지션
+| updated_at | TIMESTAMP | NULL, ON UPDATE CURRENT_TIMESTAMP | 수정일 |
 
 - **기능적 역할**: Member와 Project 간의 다대다(N:M) 관계를 정의하는 연결(매핑) 테이블 (하나의 멤버가 여러 프로젝트 참여 가능), 프로젝트 소속 멤버 관리, 포지션 정보 매핑
 - **설계 이유**
@@ -83,6 +102,8 @@ position_id | BIGINT | FK | 해당 프로젝트 내 포지션 ID
 | start_date | DATE | NOT NULL | 시작일 |
 | end_date | DATE | NOT NULL | 마감일 |
 | created_at | TIMESTAMP | NOT NULL | 생성일 |
+| updated_at | TIMESTAMP | NULL, ON UPDATE CURRENT_TIMESTAMP | 수정일 |
+
 
 - **기능적 역할**: 작업 관리 및 일정 배분  
 - **설계 이유**
@@ -123,6 +144,7 @@ position_id | BIGINT | FK | 해당 프로젝트 내 포지션 ID
 | start_time | TIMESTAMP | NOT NULL | 시작 시각 |
 | end_time | TIMESTAMP | NOT NULL | 종료 시각 |
 | deleted_at | TIMESTAMP | NULL | 소프트 삭제 |
+| updated_at | TIMESTAMP | NULL, ON UPDATE CURRENT_TIMESTAMP | 수정일 |
 
 - **기능적 역할**: 프로젝트/개인 일정 관리
 - **설계 이유**
@@ -161,32 +183,14 @@ schedule_id | BIGINT | FK | 일정 ID
 | project_id | BIGINT | FK | 관련 프로젝트 |
 | message | TEXT | NULL | 메시지 내용 |
 | is_read | BOOLEAN | NOT NULL, DEFAULT false | 읽음 여부 |
-| invite_status | ENUM('pending', 'accepted', 'rejected') | NOT NULL, DEFAULT 'pending' | 초대 상태 |
+| invite_status | VARCHAR(20) | NOT NULL, DEFAULT 'PENDING' | 초대 상태 |
 | created_at | TIMESTAMP | NOT NULL | 생성일 |
+| updated_at | TIMESTAMP | NULL, ON UPDATE CURRENT_TIMESTAMP | 수정일 |
 
 - **기능적 역할**: 사용자 간 알림/초대 관리
 - **설계 이유**
   - ENUM 활용: 초대 상태값 한정
   - sender/receiver FK 명시로 명확한 알림 흐름 파악
-
----
-
-<h3>9. <strong>Position</strong></h3>
-<ul>
-<li><strong>설명</strong>: 프로젝트 내부 포지션(직책/역할) 정의용 테이블</li>
-</ul>
-
-컬럼명 | 타입 | 제약조건 | 설명
--- | -- | -- | --
-id | BIGINT | PK | 포지션 ID
-project_id | BIGINT | FK | 소속 프로젝트
-name | VARCHAR(10) | NOT NULL | 포지션 이름
-
-
-<ul>
-<li><strong>설계 이유</strong>: 동일 이름의 포지션이 여러 프로젝트에서 존재 가능</li>
-<li> 제약조건: UNIQUE(project_id, name) </li>
-</ul>
 
 ---
 
