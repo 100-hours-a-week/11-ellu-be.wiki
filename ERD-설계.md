@@ -1,6 +1,8 @@
 [ERD diagram](https://www.erdcloud.com/d/AMK2hyLznSy3L2tjb)
 
 
+[notion link](https://www.notion.so/ERD-1d8177047bee80bb9679e99594b0027b?pvs=4)
+
 ## 테이블 설계에 대한 설명
 
 ### 1. **Member**
