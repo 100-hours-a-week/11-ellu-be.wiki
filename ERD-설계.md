@@ -35,7 +35,7 @@
 | provider_id | VARCHAR(50) | NULL | 소셜 로그인 ID |
 | refresh_token | VARCHAR(255) | NULL | 리프레시 토큰 |
 | token_expires_at | TIMESTAMP | NULL | 토큰 만료일시 |
-| image_url | VARCHAR() | NOT NULL | 이미지가 저장된 경로 |
+| file_name | VARCHAR(255) | NOT NULL | S3에 있는 이미지 파일명 |
 | created_at | TIMESTAMP | NOT NULL, DEFAULT CURRENT_TIMESTAMP | 생성일 |
 | updated_at | TIMESTAMP | NOT NULL, ON UPDATE CURRENT_TIMESTAMP | 수정일 |
 | deleted_at | TIMESTAMP | NULL | 소프트 삭제 처리용 |
@@ -92,7 +92,7 @@ position | VARCHAR(15) | NOT NULL | 해당 프로젝트 내 포지션
 
 ---
 
-### 4. **team_schedule**
+### 4. **project_schedule**
 - **설명**: **프로젝트 내의 일정 정보**를 관리하는 테이블.
 - **컬럼 목록**
 
@@ -101,7 +101,7 @@ position | VARCHAR(15) | NOT NULL | 해당 프로젝트 내 포지션
 |--------|------|----------|------|
 | id | BIGINT | PK | 팀 스케줄 ID |
 | project_id | BIGINT | FK | 스케줄이 소속된 프로젝트 ID |
-| member_id | BIGINT | FK | 팀 스케줄 작성자 |
+| creator_id | BIGINT | FK | 작성자 ID |
 | title | VARCHAR(255) | NOT NULL | 팀 스케줄 제목 |
 | description | TEXT | NULL | 스케줄 상세 설명 |
 | start_date | DATE | NOT NULL | 시작일 |
@@ -116,12 +116,12 @@ position | VARCHAR(15) | NOT NULL | 해당 프로젝트 내 포지션
 - **설계 이유**
   - 날짜 정보는 정렬/검색 최적화를 위해 DATE 타입 선택.
   - `project_id`를 통해 프로젝트 소속 명시
-  - member_id 를 통해 팀 스케줄 작성자(팀을 생성한 유저만 가능하도록 할 것임) 을 나타냄
+  - `creator_id` 를 통해 팀 스케줄 작성자(팀을 생성한 유저만 가능하도록 할 것임) 을 나타냄
 
 ---
 
 ### 5. **assignee**
-- **설명**: Task와 Member 간 다대다(N:M) 관계를 정의하는 연결 테이블.
+- **설명**: 프로젝트 스케줄 담당자 테이블. Task와 Member 간 다대다(N:M) 관계를 정의하는 연결 테이블.
 
 - **컬럼 목록**
 
@@ -129,7 +129,7 @@ position | VARCHAR(15) | NOT NULL | 해당 프로젝트 내 포지션
 | 컬럼명 | 타입 | 제약조건 | 설명 |
 |--------|------|----------|------|
 | id | BIGINT | PK | ID |
-| task_id | BIGINT | FK | 작업 ID |
+| project_schedule_id | BIGINT | FK | 작업 ID |
 | member_id | BIGINT | FK | 담당자 ID |
 | deleted_at | TIMESTAMP | NULL | 소프트 삭제 처리용 |
 
@@ -147,6 +147,7 @@ position | VARCHAR(15) | NOT NULL | 해당 프로젝트 내 포지션
 | 컬럼명 | 타입 | 제약조건 | 설명 |
 |--------|------|----------|------|
 | id | BIGINT | PK | 일정 ID |
+| member_id | BIGINT | FK | 사용자 ID |
 | title | VARCHAR(255) | NOT NULL | 일정 제목 |
 | description | VARCHAR(255) | NULL | 설명 |
 | is_completed | BOOLEAN | NOT NULL DEFAULT false | 완료 여부 |
@@ -161,30 +162,13 @@ position | VARCHAR(15) | NOT NULL | 해당 프로젝트 내 포지션
 - **기능적 역할**: 프로젝트/개인 일정 관리
 - **설계 이유**
   - BOOLEAN 타입으로 명확한 상태관리.
-  - AI 추천 일정 별도 관리
+  - AI 추천 일정 별도 관리, 추후 장기 일정 관리를 AI 챗봇으로 생성 시 필요함.
 
 ---
 
-### 7. **member_schedule**
-- **설명**: Member와 Schedule 간 N:M 관계를 정의하는 연결 테이블, 한 일정에 여러 멤버가 참여 가능하도록 구성되었습니다. 
-- **컬럼 목록**
 
-컬럼명 | 타입 | 제약조건 | 설명
--- | -- | -- | --
-id | BIGINT | PK | ID |
-member_id | BIGINT | FK | 사용자 ID
-schedule_id | BIGINT | FK | 일정 ID
-deleted_at | TIMESTAMP | NULL | 소프트 삭제 처리용 |
-
-
-- **설계 이유**
-  - 개인 및 공동 일정 구현 가능
-  - Soft delete 도입된 schedule과 함께 사용 시, 사용자별 필터링 용이
-
----
-
-### 8. **Notification**
-- **설명**: 사용자 간 초대, 메시지 등 알림 정보를 저장
+### 7. **Notification**
+- **설명**: 사용자 간 초대, 프로젝트 일정 추가 메시지, 변경 메시지 등 알림 정보를 저장
 - **컬럼 목록**
 
 
@@ -194,6 +178,7 @@ deleted_at | TIMESTAMP | NULL | 소프트 삭제 처리용 |
 | sender_id | BIGINT | FK | 보낸 사람 |
 | receiver_id | BIGINT | FK | 받은 사람 |
 | project_id | BIGINT | FK | 관련 프로젝트 |
+| type | VARCHAR(20) | NOT NULL | 알림 종류 |
 | message | TEXT | NULL | 메시지 내용 |
 | is_read | BOOLEAN | NOT NULL, DEFAULT false | 읽음 여부 |
 | invite_status | VARCHAR(20) | NOT NULL, DEFAULT 'PENDING' | 초대 상태 |
@@ -217,7 +202,7 @@ deleted_at | TIMESTAMP | NULL | 소프트 삭제 처리용 |
 - 외래키(FK)는 참조 무결성 유지에 중점을 두고자 했습니다.
 
 ### 확장성 고려 요소
-- `ProjectMember`, `MemberSchedule`, `Assignee` 등은 역할, 상태, 권한 등의 메타 정보를 추가하기 용이하도록 설계된 확장 가능한 구조입니다.
+- `ProjectMember`, `Assignee` 등은 역할, 상태, 권한 등의 메타 정보를 추가하기 용이하도록 설계된 확장 가능한 구조입니다.
 - `Notification` 테이블은 단순 알림 외에도 멘션, 승인 요청, 댓글 알림 등 다양한 커뮤니케이션 기능으로 확장될 수 있도록 설계되었습니다.
 
 ---
