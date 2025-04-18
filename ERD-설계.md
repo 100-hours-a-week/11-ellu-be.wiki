@@ -5,9 +5,9 @@
 
 ## 테이블 설계에 대한 설명
 
-- 회원 탈퇴 후 재가입을 하려는 기능을 추후 추가할 수도 있으므로 member 테이블에만 soft delete를 적용하였습니다. member 테이블과 연관된 테이블을 처리할 때 soft delete 된 데이터가 제외되도록 JPA에서 글로벌 필터와 조건 필터를 사용할 것이고 하드 딜리트 시 의존 관계를 해제하는 등의 처리를 할 것입니다.
+- 회원 탈퇴 후 재가입을 하려는 기능을 추후 추가할 수도 있으므로 Member 테이블에만 soft delete를 적용하였습니다. Member 테이블과 연관된 테이블을 처리할 때 soft delete 된 데이터가 제외되도록 JPA에서 글로벌 필터와 조건 필터를 사용할 것이고 하드 딜리트 시 의존 관계를 해제하는 등의 처리를 할 것입니다.
 
-- 알림의 상태를 enum으로 관리하려고 했지만 VARCHAR이 낫다는 결론에 이르렀습니다.  
+- 알림의 상태를 ENUM으로 관리하려고 했지만 VARCHAR이 낫다는 결론에 이르렀습니다.  
 `CANCELLED`: 사용자나 시스템이 알람을 취소한 경우  
 `EXPIRED`: 처리되지 않고 일정 시간이 지나 만료된 경우  
 `FAILED`: 알람 전송 또는 처리 실패  
@@ -73,7 +73,7 @@
 
 컬럼명 | 타입 | 제약조건 | 설명
 -- | -- | -- | --
-id | VARCHAR(255) | PK | ID |
+id | BIGINT | PK | ID |
 project_id | BIGINT | FK | 프로젝트 ID
 member_id | BIGINT | FK | 멤버 ID
 position | VARCHAR(15) | NOT NULL | 해당 프로젝트 내 포지션
@@ -120,7 +120,7 @@ position | VARCHAR(15) | NOT NULL | 해당 프로젝트 내 포지션
 
 | 컬럼명 | 타입 | 제약조건 | 설명 |
 |--------|------|----------|------|
-| id | VARCHAR(255) | PK | ID |
+| id | BIGINT | PK | ID |
 | task_id | BIGINT | FK | 작업 ID |
 | member_id | BIGINT | FK | 담당자 ID |
 
@@ -160,7 +160,7 @@ position | VARCHAR(15) | NOT NULL | 해당 프로젝트 내 포지션
 
 컬럼명 | 타입 | 제약조건 | 설명
 -- | -- | -- | --
-id | VARCHAR(255) | PK | ID |
+id | BIGINT | PK | ID |
 member_id | BIGINT | FK | 사용자 ID
 schedule_id | BIGINT | FK | 일정 ID
 
@@ -201,8 +201,7 @@ schedule_id | BIGINT | FK | 일정 ID
 ### 정규화 적용
 - 정규화를 적용하여 데이터 중복을 최소화하고 관계를 명확하게 표현했습니다.
 
-### 인덱스 및 키 구성
-- 대부분의 테이블은 단일 PK 사용, 연결 테이블은 복합키 도입 (`ProjectMember`, `Assignee` 등)
+### 인덱스 및 키 구성 
 - 외래키(FK)는 참조 무결성 유지에 중점을 두고자 했습니다.
 
 ### 확장성 고려 요소
