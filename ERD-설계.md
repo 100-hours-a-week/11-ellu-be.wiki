@@ -18,10 +18,10 @@
 
 
 - Position 테이블을 생성하지 않고, ProjectMember 테이블에 position이라는 컬럼을 추가하려고 했었습니다. 그런데 기본은 드롭다운으로 선택을 하지만 "직접 입력" 버튼을 통해 새로운 포지션을 추가하도록 하자는 의견이 있었습니다. 저희 서비스에서는 사용자가 회의록을 업로드하면 프로젝트를 생성할 때 입력한 포지션을 사용해서 회의록으로부터 업무를 추출합니다. 하지만 사용자가 포지션을 추가하게 하는 것이 꼭 필요한 것인지에 대해서는 고민이 있었습니다. 
-  직접 입력을 허용하면 유연성 확보 (특수한 팀 구조 대응 가능), 사용자 주도 경험 강화라는 장점이 있습니다. 하지만 사용자의 오타로 인해 데이터 품질 저하 위험, 관리 복잡성 증가 (중복/오타 대응 필요)라는 단점이 있습니다. 무엇보다 업무 추출 정확도가 하락한다는 단점이 있습니다. 포지션명 기준으로 자연어를 분석할 텐데, 다양성은 혼란을 유발합니다. 우리의 목표는 일정한 포지션명을 기준으로 AI 업무 추출 정확도를 높이는 것입니다. 따라서 자유 입력 없이 드롭다운으로만 제한하기로 했습니다.
+  직접 입력을 허용하면 유연성 확보 (특수한 팀 구조에 대한 대응이 가능함), 사용자 주도 경험이 강화된다는 장점이 있습니다. 하지만 사용자의 오타로 인해 데이터 품질이 저하될 수 있고, 관리 복잡성이 증가(중복/오타 대응 필요)할 수 있다는 단점이 있습니다. 무엇보다 업무 추출 정확도가 하락한다는 단점이 있습니다. 포지션명 기준으로 자연어를 분석할 텐데, 다양성은 혼란을 유발할 수 있습니다. 우리의 목표는 일정한 포지션명을 기준으로 AI 업무 추출 정확도를 높이는 것입니다. 따라서 자유 입력 없이 드롭다운으로만 제한하기로 했습니다.
 
 
-### 1. **Member**
+### 1. **member**
 - **설명**: 사용자 정보를 저장하는 테이블입니다. OAuth를 사용하는 외부 로그인 기반으로 설계되어 있으며, soft delete 처리를 위해 `deleted_at` 컬럼을 사용합니다.
 - **컬럼 목록** 
 
@@ -35,9 +35,10 @@
 | provider_id | VARCHAR(50) | NULL | 소셜 로그인 ID |
 | refresh_token | VARCHAR(255) | NULL | 리프레시 토큰 |
 | token_expires_at | TIMESTAMP | NULL | 토큰 만료일시 |
+| image_url | VARCHAR() | NOT NULL | 이미지가 저장된 경로 |
 | created_at | TIMESTAMP | NOT NULL, DEFAULT CURRENT_TIMESTAMP | 생성일 |
+| updated_at | TIMESTAMP | NOT NULL, ON UPDATE CURRENT_TIMESTAMP | 수정일 |
 | deleted_at | TIMESTAMP | NULL | 소프트 삭제 처리용 |
-| updated_at | TIMESTAMP | NULL, ON UPDATE CURRENT_TIMESTAMP | 수정일 |
 
 - **기능적 역할**: 인증/인가를 위한 사용자 정보 보관
 - **설계 이유**
@@ -46,7 +47,7 @@
 
 ---
 
-### 2. **Project**
+### 2. **project**
 - **설명**: 하나의 프로젝트 단위를 나타냄. 프로젝트의 기본 정보와 색상 속성을 가짐.
 - **컬럼 목록**
 
@@ -56,8 +57,10 @@
 | id | BIGINT | PK | 프로젝트 ID |
 | creator_id | BIGINT | FK (Member) | 프로젝트 생성자 ID |
 | title | VARCHAR(15) | NOT NULL | 프로젝트 제목 |
-| color | ENUM('FEC178', 'FFDDB4', 'FFB9B4', 'FFD9D7', 'EECAC5') | NOT NULL | 색상 테마 |
-| updated_at | TIMESTAMP | NULL, ON UPDATE CURRENT_TIMESTAMP | 수정일 |
+| color | ENUM('FEC178', 'FFDDB4', 'FFB9B4', 'FFD9D7', 'EECAC5') | NOT NULL | 색상 테마 | 
+| created_at | TIMESTAMP | NOT NULL, DEFAULT CURRENT_TIMESTAMP | 생성일 |
+| updated_at | TIMESTAMP | NOT NULL, ON UPDATE CURRENT_TIMESTAMP | 수정일 |
+| deleted_at | TIMESTAMP | NULL | 소프트 삭제 처리용 |
 
 - **기능적 역할**: 프로젝트 개체 정보 저장
 - **설계 이유**
@@ -65,7 +68,7 @@
 
 ---
 
-### 3. **ProjectMember**
+### 3. **project_member**
 - 설명: 특정 멤버가 특정 프로젝트에 어떤 포지션으로 소속되는지를 나타내는 매핑 테이블.
 - **컬럼 목록**
 
@@ -77,42 +80,47 @@ id | BIGINT | PK | ID |
 project_id | BIGINT | FK | 프로젝트 ID
 member_id | BIGINT | FK | 멤버 ID
 position | VARCHAR(15) | NOT NULL | 해당 프로젝트 내 포지션
-| updated_at | TIMESTAMP | NULL, ON UPDATE CURRENT_TIMESTAMP | 수정일 |
+| created_at | TIMESTAMP | NOT NULL, DEFAULT CURRENT_TIMESTAMP | 생성일 |
+| updated_at | TIMESTAMP | NOT NULL, ON UPDATE CURRENT_TIMESTAMP | 수정일 |
+| deleted_at | TIMESTAMP | NULL | 소프트 삭제 처리용 |
 
 - **기능적 역할**: Member와 Project 간의 다대다(N:M) 관계를 정의하는 연결(매핑) 테이블 (하나의 멤버가 여러 프로젝트 참여 가능), 프로젝트 소속 멤버 관리, 포지션 정보 매핑
-- **설계 이유**
-  - PK 복합키 설정(project_id + member_id)
+- **설계 이유** 
+
   - 추후 역할별 권한 분기 가능성 고려
 
 
 ---
 
-### 4. **Task**
-- **설명**: 프로젝트 내 업무(Task) 단위를 표현하는 테이블.
+### 4. **team_schedule**
+- **설명**: **프로젝트 내의 일정 정보**를 관리하는 테이블.
 - **컬럼 목록**
 
 
 | 컬럼명 | 타입 | 제약조건 | 설명 |
 |--------|------|----------|------|
-| id | BIGINT | PK | 작업 ID |
-| project_id | BIGINT | FK | 소속 프로젝트 |
-| member_id | BIGINT | FK | 작업 작성자 |
-| title | VARCHAR(255) | NOT NULL | 작업 제목 |
-| description | TEXT | NULL | 상세 설명 |
+| id | BIGINT | PK | 팀 스케줄 ID |
+| project_id | BIGINT | FK | 스케줄이 소속된 프로젝트 ID |
+| member_id | BIGINT | FK | 팀 스케줄 작성자 |
+| title | VARCHAR(255) | NOT NULL | 팀 스케줄 제목 |
+| description | TEXT | NULL | 스케줄 상세 설명 |
 | start_date | DATE | NOT NULL | 시작일 |
 | end_date | DATE | NOT NULL | 마감일 |
-| created_at | TIMESTAMP | NOT NULL | 생성일 |
-| updated_at | TIMESTAMP | NULL, ON UPDATE CURRENT_TIMESTAMP | 수정일 |
+| is_completed | BOOLEAN | NOT NULL, DEFAULT FALSE | 완료 여부 |
+| created_at | TIMESTAMP | NOT NULL, DEFAULT CURRENT_TIMESTAMP | 생성일 |
+| updated_at | TIMESTAMP | NOT NULL, ON UPDATE CURRENT_TIMESTAMP | 수정일 |
+| deleted_at | TIMESTAMP | NULL | 소프트 삭제 처리용 |
 
 
 - **기능적 역할**: 작업 관리 및 일정 배분  
 - **설계 이유**
   - 날짜 정보는 정렬/검색 최적화를 위해 DATE 타입 선택.
-  - `project_id`를 통해 프로젝트 소속 명시.
+  - `project_id`를 통해 프로젝트 소속 명시
+  - member_id 를 통해 팀 스케줄 작성자(팀을 생성한 유저만 가능하도록 할 것임) 을 나타냄
 
 ---
 
-### 5. **Assignee**
+### 5. **assignee**
 - **설명**: Task와 Member 간 다대다(N:M) 관계를 정의하는 연결 테이블.
 
 - **컬럼 목록**
@@ -123,15 +131,16 @@ position | VARCHAR(15) | NOT NULL | 해당 프로젝트 내 포지션
 | id | BIGINT | PK | ID |
 | task_id | BIGINT | FK | 작업 ID |
 | member_id | BIGINT | FK | 담당자 ID |
+| deleted_at | TIMESTAMP | NULL | 소프트 삭제 처리용 |
 
 - **기능적 역할**: 협업 가능한 작업 할당, 하나의 작업에 여러 사용자를 할당하거나, 사용자에게 여러 작업을 할당할 수 있음
-- 단순 다대다 매핑 외에도 추후 상태 등 추가 컬럼 확장 고려 가능
+- 단순 다대다 매핑 외에도 추후 상태 등 추가 컬럼 확장 고려 가능함
 
 
 ---
 
-### 6. **Schedule**
-- **설명**: 사용자 일정 또는 프로젝트 일정에 해당하는 일정 정보를 관리하는 테이블. AI 추천 여부 및 완료 상태를 함께 관리합니다.
+### 6. **schedule**
+- **설명**: 사용자 개인 일정에 해당하는 일정 정보를 관리하는 테이블. AI 추천 여부 및 완료 상태를 함께 관리합니다.
 - **컬럼 목록**
 
 
@@ -145,16 +154,18 @@ position | VARCHAR(15) | NOT NULL | 해당 프로젝트 내 포지션
 | start_time | TIMESTAMP | NOT NULL | 시작 시각 |
 | end_time | TIMESTAMP | NOT NULL | 종료 시각 |
 | deleted_at | TIMESTAMP | NULL | 소프트 삭제 |
-| updated_at | TIMESTAMP | NULL, ON UPDATE CURRENT_TIMESTAMP | 수정일 |
+| created_at | TIMESTAMP | NOT NULL, DEFAULT CURRENT_TIMESTAMP | 생성일 |
+| updated_at | TIMESTAMP | NOT NULL, ON UPDATE CURRENT_TIMESTAMP | 수정일 |
+| deleted_at | TIMESTAMP | NULL | 소프트 삭제 처리용 |
 
 - **기능적 역할**: 프로젝트/개인 일정 관리
 - **설계 이유**
-  - BOOLEAN 타입의 명확한 상태관리.
-  - AI 추천 일정 별도 관리 가능성 고려.
+  - BOOLEAN 타입으로 명확한 상태관리.
+  - AI 추천 일정 별도 관리
 
 ---
 
-### 7. **MemberSchedule**
+### 7. **member_schedule**
 - **설명**: Member와 Schedule 간 N:M 관계를 정의하는 연결 테이블, 한 일정에 여러 멤버가 참여 가능하도록 구성되었습니다. 
 - **컬럼 목록**
 
@@ -163,11 +174,12 @@ position | VARCHAR(15) | NOT NULL | 해당 프로젝트 내 포지션
 id | BIGINT | PK | ID |
 member_id | BIGINT | FK | 사용자 ID
 schedule_id | BIGINT | FK | 일정 ID
+deleted_at | TIMESTAMP | NULL | 소프트 삭제 처리용 |
 
 
 - **설계 이유**
   - 개인 및 공동 일정 구현 가능
-  - Soft delete 도입된 Schedule과 함께 사용 시, 사용자별 필터링 용이
+  - Soft delete 도입된 schedule과 함께 사용 시, 사용자별 필터링 용이
 
 ---
 
@@ -185,18 +197,18 @@ schedule_id | BIGINT | FK | 일정 ID
 | message | TEXT | NULL | 메시지 내용 |
 | is_read | BOOLEAN | NOT NULL, DEFAULT false | 읽음 여부 |
 | invite_status | VARCHAR(20) | NOT NULL, DEFAULT 'PENDING' | 초대 상태 |
-| created_at | TIMESTAMP | NOT NULL | 생성일 |
-| updated_at | TIMESTAMP | NULL, ON UPDATE CURRENT_TIMESTAMP | 수정일 |
+| created_at | TIMESTAMP | NOT NULL, DEFAULT CURRENT_TIMESTAMP | 생성일 |
+| updated_at | TIMESTAMP | NOT NULL, ON UPDATE CURRENT_TIMESTAMP | 수정일 |
+| deleted_at | TIMESTAMP | NULL | 소프트 삭제 처리용 |
 
 - **기능적 역할**: 사용자 간 알림/초대 관리
-- **설계 이유**
-  - ENUM 활용: 초대 상태값 한정
+- **설계 이유** 
   - sender/receiver FK 명시로 명확한 알림 흐름 파악
 
 ---
 
 ## **설계 근거 및 확장성**
-`invite_status`, `color`는 상태값이 제한적이고 빈번하게 변하지 않는다는 전제 하에 ENUM 타입으로 관리하였습니다. 
+`color`는 상태값이 제한적이고 빈번하게 변하지 않는다는 전제 하에 ENUM 타입으로 관리하였습니다. 
 
 ### 정규화 적용
 - 정규화를 적용하여 데이터 중복을 최소화하고 관계를 명확하게 표현했습니다.
