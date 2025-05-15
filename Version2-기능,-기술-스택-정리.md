@@ -70,7 +70,7 @@
 
 
 
-<h3>🔸 WebSocket (Spring WebSocket, SockJS + STOMP)</h3>
+<h3>🔸 WebSocket (STOMP)</h3>
 <ul>
 <li>클라이언트와 서버 간의 실시간 양방향 통신 가능.</li>
 <li>유저가 웹 페이지에 접속하면 WebSocket 연결을 통해 서버로부터 알림을 받을 수 있음.</li>
@@ -93,7 +93,7 @@
 <ul>
 <li>리프레시 토큰 저장</li>
 </ul>
-<h3>🔸 프론트엔드</h3>
+<h3>🔸 프론트엔드와의 연동</h3>
 <ul>
 <li>WebSocket 클라이언트 사용 (예: <code>SockJS</code>, <code>Stomp.js</code>)</li>
 <li>알림이 오면 화면 상단 또는 토스트 메시지 등으로 시각적 표시</li>
@@ -104,8 +104,7 @@
 기술 | 역할
 -- | --
 Pusher / Ably | 상용 서비스 기반 실시간 푸시 (규모가 크거나 유지보수 부담 줄이고 싶을 때)
-Kafka → version3 | Redis보다 높은 내구성과 메시지 처리량이 필요할 때 대체 가능
+Kafka | Redis보다 높은 내구성과 대규모 메시지 처리 → version3도입
 클러스터 환경 | Redis Pub/Sub이 여러 서버 간 메시지 동기화를 도와줌
 
-
-<!-- notionvc: 84582226-2e6d-4060-a8b7-03efeaf6d04d -->
+ 
