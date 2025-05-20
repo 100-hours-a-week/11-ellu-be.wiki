@@ -82,7 +82,6 @@ public class UserRequestDto {
 | 상수 | `UPPER_SNAKE_CASE` |
 | `@Override` | 반드시 명시 |
 | 람다식 사용 | Stream, 단일 람다 권장 |
-| --- | --- |
 
 
 
@@ -180,9 +179,7 @@ public class UserService {
 | 항목 | 설명 |
 | --- | --- |
 | Entity에 DTO 변환 메서드 포함 | **금지** – 서비스에서 변환 담당 |
-| Setter 사용 | DTO, Entity 모두에서 **금지** |
-| 공용 유틸리티에서 상태 저장 | **금지** – thread-safe 보장 안 됨 |
-| 직접적인 `new ObjectMapper()` | **금지** – Jackson bean 주입 사용 |
+| Setter 사용 | DTO, Entity 모두에서 **금지** | 
 
 ---
 
