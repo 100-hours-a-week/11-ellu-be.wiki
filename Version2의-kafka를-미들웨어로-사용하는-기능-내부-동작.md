@@ -1,6 +1,10 @@
 ## 챗봇 사용자 입력값
 **topic** : chatbot-user-input
 
+
+**기능 내부 동작**:
+
+
 단계 | 설명
 -- | --
 1 | 클라이언트가 Spring Boot에 HTTP 요청 (`POST /chat/messages`)
@@ -12,26 +16,48 @@
 7 | 클라이언트가 SSE 스트림 수신 및 렌더링 `GET /sse/chat/stream`
 8 | 사용자가 "캘린더에 추가" 버튼 클릭 시, `POST /user/schedules`로 스케줄 저장
 
-
-<!-- notionvc: f5bc889f-0b0b-4ebd-ac2d-4916078de020 -->
+ 
 
 
 ## 챗봇 응답
 **topic** : chatbot-response
 
+
+**기능 내부 동작**:
+
+ 
+
 ## 알림
 **topic** : notification
 
+
+**기능 내부 동작**:
+
+
+ 
 ## 공유 캘린더
 **topic** : schedule
 
+
+**기능 내부 동작**:
+
+
+ 
+
 ## 회의록 기반 일정 추출
+
+**topic** : preview-result
 
 **version2에서 수정된 구조**: 
 
 `FastAPI` → `FastApiCallbackController (Kafka로 발행)` → `Kafka` 
 
 → `PreviewResultConsumer (Kafka 메시지 소비)` → `PreviewHolder (클라이언트에게 응답 전달)` → `Frontend`
+
+
+
+**관련 backend api 명세**:
+
 
 
 ### 1. **FE → BE: 회의록 저장 요청**
