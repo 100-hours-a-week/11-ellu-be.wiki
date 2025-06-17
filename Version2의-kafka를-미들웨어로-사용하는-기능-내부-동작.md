@@ -1,5 +1,5 @@
-## 챗봇 사용자 입력값
-**topic** : chatbot-user-input
+## 챗봇 사용자 입력값, 챗봇 응답
+**topic** : chatbot-user-input, chatbot-response
 
 
 **기능 내부 동작**:
@@ -18,13 +18,6 @@
 
  
 
-
-## 챗봇 응답
-**topic** : chatbot-response
-
-
-**기능 내부 동작**:
-
  
 
 ## 알림
@@ -34,6 +27,10 @@
 **기능 내부 동작**:
 
 
+`Frontend(Client)` → `NotificationService, ProjectService (Kafka로 발행)` → `Kafka` 
+
+→ `NotificationConsumer(Kafka 메시지 소비)` → `SseService(클라이언트에게 응답 전달)` → `Frontend`
+
  
 ## 공유 캘린더
 **topic** : schedule
@@ -41,6 +38,10 @@
 
 **기능 내부 동작**:
 
+
+`Frontend(Client)` → `StompService(Kafka로 발행)` → `Kafka` 
+
+→ `ScheduleEventConsumer(Kafka 메시지 소비)` → Websocket(STOMP)(클라이언트에게 응답 전달) → `Frontend`
 
  
 
