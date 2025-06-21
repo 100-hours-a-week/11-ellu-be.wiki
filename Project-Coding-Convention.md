@@ -1,10 +1,7 @@
-<blockquote>
-
-**Google Java Style Guide**를 기반으로 하되, **스프링 부트 아키텍처에 특화된 구조, DTO 설계, 코드 스타일, 성능 고려사항** 등을 모두 반영한 **포괄적인 코드 컨벤션 문서입니다.**
 
 목적: 일관성을 유지하여 코드 유지보수 시 가독성을 높이고자 합니다.
 
-<p> 띄어쓰기 등의 형식은 Google Java Style Guide를 기반으로 하며, 스프링 부트 아키텍처 및 Java 백엔드 개발 시의 실용성과 성능, 유지보수성을 함께 고려합니다.</p>
+<p> 띄어쓰기 등의 형식은 Google Java Style Guide를 기반으로 하며, 스프링 부트 아키텍처에 특화된 구조, DTO 설계, 코드 스타일, 성능 고려사항, 유지보수성을 함께 고려한 포괄적인 코드 컨벤션 문서입니다.</p>
 </blockquote>
 
 <h2>1. 프로젝트 디렉토리 구조</h2>
@@ -13,15 +10,17 @@
 src/
 └── main/
     ├── java/
-    │   └── com.example.project/
+    │   └── com.ellu.looper/
     │       ├── config/           # 설정 관련 클래스
-    │       ├── domain/           # JPA Entity (도메인 객체)
-    │       ├── dto/              # 요청/응답 DTO
-    │       ├── repository/       # JPA Repository 인터페이스
-    │       ├── service/          # 비즈니스 로직
-    │       ├── controller/       # REST API 컨트롤러
-    │       ├── exception/        # 커스텀 예외 처리
-    │       └── common/           # 유틸리티, 공통 상수 등
+    │       ├── commons/           # 유틸리티, 공통 상수 등
+    │       ├── exception/        # 커스텀 예외 처리 
+    │       └──  domain/           # 도메인(기능)
+    │            ├── entity/           # JPA Entity (도메인 객체)
+    │            ├── dto/              # 요청/응답 DTO
+    │            ├── repository/       # JPA Repository 인터페이스
+    │            ├── service/          # 비즈니스 로직
+    │            └── controller/       # REST API 컨트롤러
+    │       
     └── resources/
         ├── application.yml       # 환경 설정
         └── static/, templates/   # 웹 리소스 (필요 시)
@@ -35,7 +34,7 @@ src/
 ### DTO (Data Transfer Object)
 
 - 요청/응답 DTO는 **불변(immutable) 객체**로 정의
-- Java 16+ 사용 시 `record` 사용 권장
+- `record` 사용 권장
     
     예외적으로 Jackson 등에서 문제가 생기거나 복잡한 객체 매핑이 필요할 경우 `@Builder` 적용 가능
     
@@ -212,7 +211,7 @@ void createUser_WithValidInput_ReturnsSavedUser() {
 # Design Rationales
 
 
-### 1. DTO는 가능한 `record` 사용 (Java 16+)
+### 1. DTO는 가능한 `record` 사용 
 
 * DTO는 순수하게 데이터를 전달하는 용도이며, **불변성(immutable)** 이 중요한 객체입니다.
 * `record`는 생성자, getter, equals, hashCode, toString을 자동 생성해 **보일러플레이트를 줄이고 안정성**을 높입니다.
